@@ -1,0 +1,24 @@
+#!/usr/bin/env node
+// Antes de cada commit local: ni claves ni archivos privados. Si gitleaks falta o falla, no se guarda.
+const { spawnSync } = require('node:child_process');
+const { existsSync, readdirSync } = require('node:fs');
+const { join } = require('node:path');
+const frenar = (m) => {
+  console.error(`[pre-commit] FRENADO: ${m}`);
+  import('../hooks/comun.mjs').then((c) => c.anotar('commit-frenado', 'git', m.split(':')[0])).catch(() => {}).finally(() => process.exit(1));
+};
+const prep = spawnSync('git', ['diff', '--cached', '--name-only', '--diff-filter=d', '-z'], { encoding: 'utf8' });
+const privados = (prep.stdout ?? '').split('\0').filter((f) => (/(^|\/)\.env(\.[^/]+)?$/.test(f) && !/\.example$/.test(f)) || /(^|\/)copias\//.test(f) || (/^CLIENTES\/[^/]+\/documentacion\//.test(f) && !/LEEME\.md$/.test(f)));
+let exe = process.env.ARNES_GITLEAKS || 'gitleaks';
+if (spawnSync(exe, ['version']).status !== 0 && !process.env.ARNES_GITLEAKS) {
+  const base = join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'WinGet', 'Packages');
+  const d = existsSync(base) && readdirSync(base).find((x) => x.startsWith('Gitleaks.Gitleaks'));
+  exe = d ? join(base, d, 'gitleaks.exe') : exe;
+}
+if (prep.status !== 0) frenar('no puedo leer lo preparado para el commit');
+else if (privados.length) frenar(`archivos privados: ${privados.slice(0, 5).join(', ')}`);
+else {
+  const r = spawnSync(exe, ['git', '--pre-commit', '--staged', '-v', '--redact', '--no-banner', '--no-color', '--exit-code', '3', '.'], { encoding: 'utf8', timeout: 60_000 });
+  if (r.status === 3) frenar(`posible clave: ${`${r.stdout}\n${r.stderr}`.split('\n').map((l) => l.trim()).filter((l) => /^(RuleID|File|Line):/.test(l)).slice(0, 6).join(' · ')}. Va en una credencial de n8n. Si es un falso aviso, lo decide el usuario`);
+  else if (r.status !== 0) frenar(`gitleaks no ha podido revisar (${r.error?.code ?? r.status}). Instalar: winget install --id Gitleaks.Gitleaks -e`);
+}

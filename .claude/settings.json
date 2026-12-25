@@ -1,0 +1,208 @@
+{
+  "disableClaudeAiConnectors": true,
+  "enabledPlugins": {
+    "lemo-opuscar@lemolab": false
+  },
+  "skillOverrides": {
+    "android-widget-builder": "user-invocable-only",
+    "iphone-widget-builder": "user-invocable-only",
+    "built-in-browser": "user-invocable-only",
+    "chrome-browser": "user-invocable-only",
+    "computer-use": "user-invocable-only",
+    "docs": "user-invocable-only",
+    "google-workspace": "user-invocable-only",
+    "morning": "user-invocable-only",
+    "import-memory": "user-invocable-only",
+    "pptx": "user-invocable-only",
+    "anthropic-skills:skill-creator": "user-invocable-only",
+    "artifact-capabilities": "user-invocable-only",
+    "dataviz": "user-invocable-only",
+    "claude-approvals": "user-invocable-only",
+    "schedule": "user-invocable-only",
+    "plugin-authoring": "user-invocable-only",
+    "keybindings-help": "user-invocable-only",
+    "eval-builder": "user-invocable-only",
+    "steward": "user-invocable-only",
+    "ship": "user-invocable-only",
+    "run": "user-invocable-only",
+    "docx": "name-only",
+    "pdf": "name-only",
+    "xlsx": "name-only",
+    "deep-research": "name-only",
+    "claude-api": "name-only",
+    "market": "user-invocable-only",
+    "market-ads": "user-invocable-only",
+    "market-audit": "user-invocable-only",
+    "market-brand": "user-invocable-only",
+    "market-competitors": "user-invocable-only",
+    "market-copy": "user-invocable-only",
+    "market-emails": "user-invocable-only",
+    "market-funnel": "user-invocable-only",
+    "market-landing": "user-invocable-only",
+    "market-launch": "user-invocable-only",
+    "market-proposal": "user-invocable-only",
+    "market-report": "user-invocable-only",
+    "market-report-pdf": "user-invocable-only",
+    "market-seo": "user-invocable-only",
+    "market-social": "user-invocable-only",
+    "n8n-self-hosting": "name-only",
+    "n8n-code-python": "name-only",
+    "build-review-interface": "name-only",
+    "error-discovery": "name-only",
+    "eval-audit": "name-only",
+    "evaluate-rag": "name-only",
+    "generate-synthetic-data": "name-only",
+    "validate-evaluator": "name-only",
+    "write-code-eval": "name-only",
+    "write-judge-prompt": "name-only"
+  },
+  "permissions": {
+    "allow": [
+      "mcp__n8n-mcp__tools_documentation",
+      "mcp__n8n-mcp__search_nodes",
+      "mcp__n8n-mcp__get_node",
+      "mcp__n8n-mcp__validate_node",
+      "mcp__n8n-mcp__validate_workflow",
+      "mcp__n8n-mcp__search_templates",
+      "mcp__n8n-mcp__get_template",
+      "mcp__n8n-mcp__n8n_get_workflow",
+      "mcp__n8n-mcp__n8n_list_workflows",
+      "mcp__n8n-mcp__n8n_list_catalog",
+      "mcp__n8n-mcp__n8n_health_check",
+      "mcp__n8n-mcp__n8n_validate_workflow",
+      "mcp__n8n-mcp__n8n_audit_instance"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Edit(./.env)",
+      "Read(./mcp-config.json)",
+      "Bash(git push:*)",
+      "PowerShell(git push:*)",
+      "Bash(git remote add:*)",
+      "PowerShell(git remote add:*)",
+      "Bash(git remote set-url:*)",
+      "PowerShell(git remote set-url:*)",
+      "Bash(gh:*)",
+      "PowerShell(gh:*)",
+      "Edit(./**/recibos/**)",
+      "Edit(./.claude/cache/**)",
+      "mcp__claude-artifacts",
+      "Artifact",
+      "ArtifactComments",
+      "ArtifactData",
+      "ArtifactCheck",
+      "Agent(market-competitive)",
+      "Agent(market-content)",
+      "Agent(market-conversion)",
+      "Agent(market-strategy)",
+      "Agent(market-technical)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/comprobar-actualizaciones.mjs\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/estado.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "mcp__n8n-mcp__n8n_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardia-n8n.mjs\"",
+            "timeout": 45,
+            "onFailure": "block"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guardia-archivos.mjs\"",
+            "timeout": 15,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/explicar-permiso.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/aviso-sesion.mjs\"",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "mcp__n8n-mcp__n8n_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anotar-n8n.mjs\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PostToolUseFailure": [
+      {
+        "matcher": "mcp__n8n-mcp__n8n_.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anotar-n8n.mjs\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "revisor-workflows",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/anotar-n8n.mjs\"",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

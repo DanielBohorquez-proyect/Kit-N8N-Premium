@@ -1,0 +1,2 @@
+# El pre-commit deja de arrancar si Git le pone finales de línea de Windows
+.claude/git-hooks/* text eol=lf

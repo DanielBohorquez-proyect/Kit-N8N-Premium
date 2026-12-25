@@ -1,0 +1,19 @@
+{
+  "skills_n8n": {
+    "version": "1.38.0",
+    "commit": "ecdeca6f760b56bb1b11c0a7c961f11b69cb87d5",
+    "instalado": "2026-12-01",
+    "excluidas": [
+      "n8n-multi-instance"
+    ]
+  },
+  "n8n_servidor": "2.0.0",
+  "n8n_servidor_revisado": "2026-01-01",
+  "ultima_revision_workflows": "2026-01-01",
+  "pospuestas": {},
+  "evals_skills": {
+    "commit": "80d5f7b0127c7572ed9e9339937adbfd7240ffeb",
+    "instalado": "2026-12-01",
+    "ubicacion": ".claude/skills (solo .md)"
+  }
+}

@@ -1,0 +1,4 @@
+{
+  "nombres": ["Mi Empresa", "Gestor Central"],
+  "compartidos": { "flujos": [], "credenciales": [], "tablas": [] }
+}
