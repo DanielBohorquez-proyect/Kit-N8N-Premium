@@ -1,4 +1,4 @@
-# Agente n8n: un arnés de Claude Code para automatizaciones de empresa
+# Kit N8N Premium: un arnés de Claude Code para automatizaciones de empresa
 
 Agente de Claude Code que diseña, construye, prueba y revisa automatizaciones en un servidor real de [n8n](https://n8n.io). Lo uso en mi consultora de IA y automatización.
 
