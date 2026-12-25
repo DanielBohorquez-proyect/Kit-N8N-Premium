@@ -1,6 +1,6 @@
 # Kit N8N Premium: un arnés de Claude Code para automatizaciones de empresa
 
-Agente de Claude Code que diseña, construye, prueba y revisa automatizaciones en un servidor real de [n8n](https://n8n.io). Lo uso en mi consultora de IA y automatización.
+Agente de Claude Code que diseña, construye, prueba y revisa automatizaciones en un servidor real de [n8n](https://n8n.io). Lo uso en **SYSTEM AI**, mi startup de IA y automatización. Por eso verás su nombre en la carpeta `SYSTEM-AI/`.
 
 El problema que resuelve: un agente de IA con acceso a un servidor en producción puede publicar algo sin probar, mezclar datos de dos clientes o guardar una clave donde no debe. Aquí esas reglas no dependen de que el modelo se acuerde. **Las hace cumplir el código.**
 
@@ -55,4 +55,4 @@ Para usarlo con tu servidor, copia `.env.example` como `.env`, pon tu correo en 
 Claude Code (hooks, skills, subagentes, MCP) · n8n · [n8n-mcp](https://github.com/czlonkowski/n8n-mcp) · Node.js sin dependencias · gitleaks
 
 ---
-**Daniel Bohórquez** · Consultoría de IA y automatización
+**Daniel Bohórquez** · Fundador de SYSTEM AI, IA y automatización para empresas
