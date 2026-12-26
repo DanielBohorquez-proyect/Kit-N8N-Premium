@@ -8,7 +8,7 @@ import { CACHE, EVENTOS, RAIZ } from '../hooks/comun.mjs';
 const MARCA = join(CACHE, 'revisado.txt'), MALO = /^(bloqueo|fallo|devuelto|recibo-negado|commit-frenado|prueba-error)$/;
 const lineas = () => (existsSync(EVENTOS) ? readFileSync(EVENTOS, 'utf8').split('\n').filter(Boolean) : []);
 const nuevos = () => lineas().slice(existsSync(MARCA) ? Number(readFileSync(MARCA, 'utf8')) || 0 : 0).flatMap((l) => { try { return [JSON.parse(l)]; } catch { return []; } });
-const agrupar = (es) => Object.entries(es.reduce((m, e) => { const k = `${e.tipo} · ${e.h} · ${e.regla}`; m[k] = (m[k] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
+const agrupar = (es) => Object.entries(es.reduce((m, e) => { const k = `${e.tipo} · ${e.h}${e.que && /^(?:Bash|PowerShell)$/.test(e.h) ? ` (${e.que})` : ''} · ${e.regla}`; m[k] = (m[k] ?? 0) + 1; return m; }, {})).sort((a, b) => b[1] - a[1]);
 export const repetidos = () => agrupar(nuevos().filter((e) => MALO.test(e.tipo))).filter(([, n]) => n >= 2);
 
 if (process.argv[1]?.endsWith('aprender.mjs')) {
