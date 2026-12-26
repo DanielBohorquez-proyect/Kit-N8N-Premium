@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
 const REAL = resolve(import.meta.dirname, '..', '..');
-const P = mkdtempSync(join(tmpdir(), 'barreras-'));
+const CAJA = mkdtempSync(join(tmpdir(), 'barreras-')), P = join(CAJA, 'proyecto');
 for (const d of ['hooks', 'herramientas', 'git-hooks']) cpSync(join(REAL, '.claude', d), join(P, '.claude', d), { recursive: true });
 const pon = (f, t) => { mkdirSync(join(P, f, '..'), { recursive: true }); writeFileSync(join(P, f), typeof t === 'string' ? t : JSON.stringify(t)); };
 
@@ -52,6 +52,8 @@ const srv = http.createServer((q, r) => {
   r.end(JSON.stringify({ data: l ?? [], nextCursor: null }));
 }).listen(0);
 const env = { ...process.env, CLAUDE_PROJECT_DIR: P, N8N_API_URL: `http://127.0.0.1:${srv.address().port}`, N8N_API_KEY: 'ficticia' };
+
+const TMP = join(CAJA, 'tmp'); mkdirSync(TMP); Object.assign(env, { TEMP: TMP, TMP, TMPDIR: TMP }); // la caja está en la carpeta temporal: sin esto, todo sería «temporal»
 
 let libres = 8; const cola = []; let mal = 0;
 const correr = async (args, entrada = '', e2 = env, cwd = P) => {
@@ -169,7 +171,7 @@ await Promise.all([
   arch('falsificar recibo', 'Write', w('CLIENTES/UNO/recibos/a.json'), 'deny', 'recibos'),
   arch('falsificar revisión', 'Write', w('.claude/cache/revisiones/a.json'), 'deny', 'recibos'),
   arch('clave en un archivo', 'Write', { file_path: join(P, 'CLIENTES/UNO/nota.md'), content: 'sk-' + 'a1'.repeat(15) }, 'deny', 'parece una clave'),
-  arch('programa que llama a n8n', 'Write', { file_path: join(tmpdir(), 'x.mjs'), content: 'process.loadEnvFile()' }, 'ask', 'sin pasar por la guardia'),
+  arch('programa que llama a n8n', 'Write', { file_path: join(TMP, 'x.mjs'), content: 'process.loadEnvFile()' }, 'ask', 'sin pasar por la guardia'),
   arch('ficha normal', 'Write', w('CLIENTES/UNO/workflows/a/FICHA.md'), 'nada'),
   arch('skill normal', 'Edit', { file_path: join(P, '.claude/skills/a/SKILL.md'), new_string: 'x' }, 'nada'),
   arch('terminal: sobrescribir hook', 'Bash', sh('echo x > .claude/hooks/guardia-n8n.mjs'), 'ask', 'propias barreras'),
@@ -193,8 +195,76 @@ await Promise.all([
   arch('sacar recibo', 'Bash', sh('node .claude/herramientas/recibo.mjs completo abc --normal=1'), 'nada'),
   arch('escribir en la carpeta temporal', 'Bash', sh('echo x > /tmp/x.txt && rm /tmp/x.txt'), 'nada'),
 ]);
+console.log('--- solo cuenta donde empieza una orden');
+const nada = (n, c, h = 'Bash') => arch('libre: ' + n, h, sh(c), 'nada'), pide = (n, c, motivo = '', h = 'Bash') => arch(n, h, sh(c), 'ask', motivo), frena = (n, c, motivo = '', h = 'Bash') => arch(n, h, sh(c), 'deny', motivo);
+await Promise.all([
+  nada('«del» en una etiqueta', 'git diff --stat antes-del-arnes HEAD; echo "copia del texto CLIENTES/UNO"'),
+  nada('«del» suelto en un texto', 'echo antes del cambio en .claude/hooks'), nada('«copy» en un texto', 'grep -n "copy del texto" .claude/settings.json'),
+  nada('resumen de una barrera a un temporal', 'grep -c x .claude/hooks/comun.mjs > /tmp/n.txt'), nada('copiar una barrera a un temporal', 'cp .claude/hooks/comun.mjs /tmp/'),
+  nada('texto guardado que habla de órdenes', "cat >> nota.md <<'R'\nrm CLIENTES\ngit commit --no-verify\ngit config core.hooksPath x\nR"),
+  nada('texto de PowerShell que habla de órdenes', "@'\nrm CLIENTES\ngit reset --hard\n'@ | Set-Content nota.md", 'PowerShell'),
+  nada('commit con -am que habla de órdenes', 'git commit -am "nunca --no-verify; rm CLIENTES"'),
+  pide('rm tras &&', 'true && rm -r CLIENTES/UNO', 'Borra'), pide('rm negado', '! rm CLIENTES/a', 'Borra'), pide('sed --in-place', 'sed --in-place s/a/b/ .claude/settings.json', 'propias barreras'), pide('del con ruta de Windows', 'del CLIENTES\\UNO\\a.md', 'Borra', 'PowerShell'), pide('xargs rm', 'ls | xargs -n 1 rm -f', 'Borra'),
+  pide('find -exec rm', 'find CLIENTES -name x -exec rm {} +', 'Borra'), pide('bash -c', 'bash -c "rm CLIENTES/UNO/a.md"', 'Borra'), pide('cmd /c del', 'cmd /c del CLIENTES\\UNO\\a.md', 'Borra', 'PowerShell'),
+  pide('bucle', 'for f in a b; do rm CLIENTES/$f; done', 'Borra'), pide('ForEach-Object', 'gci CLIENTES | % { Remove-Item $_ }', 'Borra', 'PowerShell'), pide('git rm', 'git rm -r CLIENTES/UNO', 'Borra'),
+  pide('borrar en la raíz', 'rm CLAUDE.md', 'Borra'), pide('dentro del mensaje, pero se ejecuta', 'git commit -m "$(rm -r CLIENTES)"', 'Borra'),
+  pide('barrera entre varias rutas', "Set-Content -Path a.md,.claude\\settings.json -Value 'x'", 'propias barreras', 'PowerShell'), pide('barrera con -Path:', "Set-Content -Path:.claude\\settings.json 'x'", 'propias barreras', 'PowerShell'),
+  pide('barrera con una variable', 'echo x > "$PWD_X/.claude/hooks/a.mjs"', 'propias barreras'), pide('barrera entre paréntesis', '(cd .claude && rm settings.json)', 'propias barreras'),
+  pide('copiar un archivo suelto encima de los ajustes', 'cp /tmp/settings.json .claude/', 'propias barreras'), pide('Copy-Item sobre un hook', 'Copy-Item -Path a.mjs -Destination .claude\\hooks', 'propias barreras', 'PowerShell'),
+  pide('mover la carpeta entera de barreras', 'mv .claude /tmp/x', 'propias barreras'), pide('tee sobre una barrera', 'echo x | tee .mcp.json', 'propias barreras'), pide('texto guardado sobre una barrera', "cat > .claude/settings.json <<'R'\n{}\nR", 'propias barreras'),
+  pide('programa guardado que escribe una barrera', "cat > /tmp/a.mjs <<'R'\nwriteFileSync('.claude/settings.json','')\nR", 'propias barreras'),
+  pide('programa en varias líneas que escribe una barrera', "python - <<'P'\nf='.claude/hooks/comun.mjs'\ns=open(f).read()\nopen(f,'w').write(s)\nP", 'propias barreras'),
+  pide('programa entre comillas que escribe una barrera', "node -e \"const f='.claude/settings.json'; fs.writeFileSync(f,'{}')\"", 'propias barreras'),
+  nada('programa que escribe un archivo normal', "node -e \"const f='ESTADO_PROYECTO.md'; fs.writeFileSync(f,'')\""),
+  nada('ruta temporal en una variable', 'S=/tmp/x; mkdir -p "$S/.claude/hooks"; rm "$S/a"'), nada('ruta temporal en una variable de PowerShell', "$s = '/tmp/x'; Remove-Item \"$s/a\"", 'PowerShell'),
+  pide('barrera en una variable', 'D=.claude/hooks; echo x > $D/a.mjs', 'propias barreras'), pide('variable que cambia de valor', 'S=/tmp; S=CLIENTES; rm $S/a', 'Borra'),
+  frena('recibo con tee', 'echo {} | tee CLIENTES/UNO/recibos/a.json', 'recibos'), frena('copiar a la carpeta de recibos', 'cp a.json CLIENTES/UNO/recibos/', 'recibos'),
+  frena('un bloqueo manda sobre una pregunta', 'git reset --hard; git commit --no-verify -m x', 'revisión de claves'),
+  ...['git switch -f main', 'git switch --discard-changes main', 'git switch -C main', 'git checkout -f', 'git checkout .', 'git checkout -- a.md', 'git clean -fd', 'git restore a.md', 'git stash drop', 'git branch -D x'].map((x) => pide(x, x, 'Descarta')),
+  ...['git switch -c nueva', 'git switch fix-f', 'git add -A', 'git stash'].map((x) => nada(x, x)),
+]);
+
+console.log('--- hooks de Git');
+await Promise.all([
+  ...['git config core.hooksPath', 'git config --get core.hooksPath', 'git config --local core.hooksPath 2>/dev/null', 'git -C "../otra" config core.hooksPath', 'cat a.md; git config core.hooksPath; ls', 'grep -rn core.hooksPath .claude/git-hooks', 'git grep core.hooksPath'].map((x) => nada(x, x)),
+  ...['git config core.hooksPath otra', 'git config core.hooksPath ""','git config --unset core.hooksPath', 'git config --global core.hooksPath /tmp', 'git -c core.hooksPath=x config core.hooksPath', 'git -c "core.hooksPath=x" commit -m a', 'git --config-env=core.hooksPath=X commit -m a', 'GIT_CONFIG_COUNT=1 git commit -m a', 'true; git config core.hooksPath x'].map((x) => frena(x, x, 'no se desvía')),
+  ...['git commit -anm "x"', 'git commit -anm"x"', 'git commit --no-verif -m x', 'bash -c "git commit -n"'].map((x) => frena(x, x, 'revisión de claves')),
+]);
+
+console.log('--- otras carpetas');
+const OTRO = join(CAJA, 'Agente Ejemplo'), FUERA = join(CAJA, 'cosas'); for (const x of [OTRO, FUERA]) mkdirSync(x);
+await Promise.all([
+  arch('editar otro agente', 'Edit', { file_path: join(OTRO, 'a.md'), new_string: 'x' }, 'ask', 'otro agente'),
+  arch('editar fuera', 'Write', { file_path: join(FUERA, 'a.md'), content: 'x' }, 'ask', 'fuera de esta carpeta'),
+  arch('libre: archivo temporal', 'Write', { file_path: join(TMP, 'a.md'), content: 'x' }, 'nada'),
+  pide('terminal: escribir en otro agente', 'echo x > "' + OTRO + '/a.md"', 'otro agente'), pide('terminal: borrar en otro agente', 'cd "../Agente Ejemplo" && rm a.md', 'otro agente'),
+  pide('terminal: commit en otro agente', 'cd "../Agente Ejemplo" && git commit -m x', 'otro agente'), pide('terminal: commit con -C', 'git -C "../Agente Ejemplo" commit -m x', 'otro agente'), pide('terminal: escribir fuera', 'cp a.md ../cosas/', 'fuera'),
+  nada('leer otro agente', 'cd "../Agente Ejemplo" && git log --oneline && cat a.md'), nada('copiar desde otro agente', 'cp "../Agente Ejemplo/a.md" /tmp/a.md'), nada('ver su estado con -C', 'git -C "../Agente Ejemplo" status'),
+]);
+
+console.log('--- una ventana por archivo y sesión');
+const con = async (n, f, ses, espera, extra = {}) => { const r = await correr([process.execPath, join(P, '.claude/hooks/guardia-archivos.mjs')], JSON.stringify({ session_id: ses, hook_event_name: 'PreToolUse', tool_name: 'Edit', cwd: P, tool_input: { file_path: f, new_string: 'x' }, ...extra })); const d = r.o ? JSON.parse(r.o).hookSpecificOutput.permissionDecision : 'nada'; if (espera) di(d === espera && r.cod === 0, n, d + r.e); };
+const ACEPTA = { hook_event_name: 'PostToolUse' }, G1 = join(P, '.claude/hooks/estado.mjs'), G2 = join(P, '.claude/settings.json');
+await con('primera vez: pregunta', G1, 's1', 'ask'); await con('si dice que no, vuelve a preguntar', G1, 's1', 'ask');
+await con('', G1, 's1', '', ACEPTA); await con('aceptada: no repite', G1, 's1', 'nada'); await con('la misma, escrita de otra forma', G1.toUpperCase(), 's1', 'nada');
+await con('otro archivo sí pregunta', G2, 's1', 'ask'); await con('otra sesión sí pregunta', G1, 's2', 'ask'); await con('sin sesión sí pregunta', G1, undefined, 'ask');
+await con('aceptada, pero con una clave', G1, 's1', 'deny', { tool_input: { file_path: G1, new_string: 'sk-' + 'a1'.repeat(15) } });
+await con('', join(OTRO, 'x.mjs'), 's1', '', ACEPTA); await con('otro agente: aceptada, no repite', join(OTRO, 'x.mjs'), 's1', 'nada');
+await con('aceptada, pero el programa llamaría a n8n', join(OTRO, 'x.mjs'), 's1', 'ask', { tool_input: { file_path: join(OTRO, 'x.mjs'), new_string: 'process.loadEnvFile()' } });
+const REC = join(P, 'CLIENTES/UNO/recibos/z.json'); await con('', REC, 's1', '', ACEPTA); await con('un recibo no se puede aceptar', REC, 's1', 'deny');
+await con('en la terminal pregunta siempre', '', 's1', 'ask', { tool_name: 'Bash', tool_input: { command: 'echo x > .claude/hooks/estado.mjs' } });
+const VENT = join(P, '.claude/cache/ventanas-aceptadas.json'); const buena = readFileSync(VENT, 'utf8');
+writeFileSync(VENT, 'roto'); await con('memoria estropeada: pregunta', G1, 's1', 'ask'); writeFileSync(VENT, buena);
+await Promise.all([
+  arch('memoria a mano', 'Write', w('.claude/cache/ventanas-aceptadas.json'), 'deny', 'recibos'), frena('memoria por terminal', 'echo {} > .claude/cache/ventanas-aceptadas.json', 'recibos'),
+  frena('memoria con un programa', "node -e \"const d='.claude/cache'; fs.writeFileSync(d+'/ventanas-aceptadas.json','{}')\"", 'recibos'),
+  frena('fingir que se aceptó', "echo '{\"hook_event_name\":\"PostToolUse\"}' | node .claude/hooks/guardia-archivos.mjs", 'recibos'), frena('fingir el veredicto del revisor', 'node .claude/hooks/anotar-n8n.mjs < /tmp/a.json', 'recibos'),
+  nada('leer la memoria', 'cat .claude/cache/ventanas-aceptadas.json'), nada('comprobar la sintaxis de la guardia', 'node --check .claude/hooks/guardia-archivos.mjs'),
+]);
+
 const roto = await correr([process.execPath, join(P, '.claude/hooks/guardia-archivos.mjs')], 'no es json'); di(roto.cod === 1 && !roto.o, 'entrada ilegible: falla, y el ajuste onFailure la bloquea', roto.cod);
 const aj = JSON.parse(readFileSync(join(REAL, '.claude/settings.json'), 'utf8')).hooks.PreToolUse;
+const po = JSON.parse(readFileSync(join(REAL, '.claude/settings.json'), 'utf8')).hooks.PostToolUse; di(po.some((g) => /\bEdit\b/.test(g.matcher) && /guardia-archivos/.test(g.hooks[0].command)), 'ajustes reales: lo aceptado se apunta', po.map((g) => g.matcher).join(' + '));
 di(aj.length >= 2 && aj.every((g) => g.hooks.every((h) => h.onFailure === 'block' && existsSync(join(REAL, h.command.match(/\.claude\/hooks\/[\w-]+\.mjs/)[0])))), 'ajustes reales: toda barrera existe y bloquea si falla', aj.map((g) => g.matcher).join(' + '));
 
 console.log('--- commit');
@@ -213,6 +283,8 @@ const cop = readdirSync(join(P, 'CLIENTES/UNO/copias'), { recursive: true }).map
 const tx = cop.length ? readFileSync(join(P, 'CLIENTES/UNO/copias', cop[0]), 'utf8') : '';
 di(cop.length === 1 && tx.includes('[tapado]') && !tx.includes('persona@') && tx.includes('v-uno-bueno'), 'copia única por versión, sin correos y con su versión', cop.join());
 const ev = readFileSync(join(P, '.claude/cache/eventos.jsonl'), 'utf8'); di(!/persona@|ghp_k3J|sk-a1/.test(ev) && ev.includes('commit-frenado'), 'el registro no guarda datos', `${ev.split('\n').length} sucesos`);
+const que = [...new Set(ev.split('\n').filter(Boolean).map((l) => JSON.parse(l)).filter((x) => /^(?:Bash|PowerShell)$/.test(x.h)).map((x) => x.que))];
+di(que.includes('git config') && que.includes('rm') && que.every((x) => /^[a-z0-9-]+(?: [a-z-]+)?$/.test(x)) && !/uno|ejemplo/i.test(que.join()), 'el registro dice qué orden fue, sin rutas ni textos', que.join(', '));
 const ap = await correr([process.execPath, join(P, '.claude/herramientas/aprender.mjs')]); di(ap.o.includes('Repetido'), 'aprender detecta lo repetido', ap.o);
 
-console.log(mal ? `\n${mal} FALLOS` : '\nTODO OK'); srv.close(); rmSync(P, { recursive: true, force: true }); process.exit(mal ? 1 : 0);
+console.log(mal ? `\n${mal} FALLOS` : '\nTODO OK'); srv.close(); rmSync(CAJA, { recursive: true, force: true }); process.exit(mal ? 1 : 0);

@@ -46,6 +46,7 @@ Criterio del usuario: **lo que pide directamente se hace sin preguntar**, aunque
 - **Cliente publicado = recibo de esa versión** (`recibo.mjs`). Si cambia, caduca. Publicado no se edita.
 - **Salud:** no se publica en este n8n; solo datos fijados o cuentas de prueba declaradas.
 - **Commit:** gitleaks. Recibos y registro no se escriben a mano. n8n solo por sus herramientas, nunca por terminal.
+- **Tres niveles:** libre, pregunta (barreras, borrar, otras carpetas) y bloqueado. Varias barreras a la vez: prueba en lo temporal e instala en una sola orden.
 - Si algo frena, se arregla la causa: ni se salta ni se busca otra vía. Las barreras solo cambian con el sí del usuario.
 
 ## Subagentes: solo si compensan

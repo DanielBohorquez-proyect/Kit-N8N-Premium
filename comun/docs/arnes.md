@@ -2,6 +2,17 @@
 
 Se lee solo cuando hace falta. Reglas de trabajo: `CLAUDE.md`.
 
+## Tres niveles (`guardia-archivos`)
+| Nivel | Qué entra |
+|---|---|
+| **Libre** | Leer. Escribir aquí o en lo temporal. Rama y commit |
+| **Pregunta** | Barreras, ajustes o permisos · cualquier otra carpeta · borrar · descartar cambios |
+| **Bloqueado** | Claves · recibos falsos · saltarse la revisión de claves · subir a GitHub (denegado en los ajustes) |
+
+- **Al editar, una ventana por archivo y sesión.** Lo aceptado lo apunta `PostToolUse` en `.claude/cache/ventanas-aceptadas.json`, que no se puede escribir a mano. Si el usuario dice que no, vuelve a preguntar. **En la terminal pregunta siempre.**
+- Un bloqueo manda sobre una pregunta. Una orden solo cuenta donde empieza: su nombre dentro de un texto no la dispara.
+- Excepción conocida: un texto que nombra las variables de n8n junto a `node` o `python` se bloquea aunque no llame a nada. Escríbelo con Edit o Write.
+
 ## Barreras: qué frena y qué hacer
 | Barrera | Dónde | Si te frena |
 |---|---|---|
@@ -11,7 +22,7 @@ Se lee solo cuando hace falta. Reglas de trabajo: `CLAUDE.md`.
 | Datos de salud | `guardia-n8n` | Fija los datos o usa `credencialesPrueba`. No sabe si un dato es real: lo confirma el usuario |
 | Hooks, ajustes, permisos y `guardia.json` | `guardia-archivos` | Pregunta. Solo con el sí del usuario |
 | Recibos, revisiones y registro | `guardia-archivos` | No se escriben a mano |
-| n8n por la terminal, `--no-verify`, desviar hooks de Git | `guardia-archivos` | Bloqueado. Los patrones frenan errores y atajos; no son una garantía |
+| n8n por la terminal, `--no-verify`, desviar hooks de Git | `guardia-archivos` | Bloqueado; consultar `core.hooksPath` es libre. Los patrones frenan errores y atajos; no son una garantía |
 | Claves y archivos privados en un commit | `.claude/git-hooks/pre-commit` | Pásala a una credencial de n8n |
 
 Todas llevan `"onFailure": "block"`: si el hook falla o caduca, no se pasa (Claude Code 2.1.295 o posterior).
@@ -46,7 +57,7 @@ node .claude/herramientas/recibo.mjs prueba <id> --ejecucion=101
 | `estado` · `aviso-sesion` · `comprobar-actualizaciones` | Al abrir, y cuando la sesión pasa de 150k tokens |
 | `explicar-permiso` (+ `describir-n8n`) | Explica cada ventana. Nunca concede |
 | `.claude/herramientas/` | `recibo`, `aprender`, `medir`, `escanear-claves`, `comparar-versiones` |
-| `.claude/cache/eventos.jsonl` | Registro sin contenido ni datos. `guardia.log` es el antiguo |
+| `.claude/cache/eventos.jsonl` | Registro sin contenido ni datos. De la terminal guarda qué orden fue (`git config`, `rm`), nunca rutas ni textos. `guardia.log` es el antiguo |
 | `<EMPRESA>/copias/` | Copia automática antes de cada cambio (10 por flujo), con claves, correos y teléfonos tapados. Para volver atrás: `n8n_workflow_versions` |
 | `skillOverrides` y `deny` en `settings.json` | Ocultan aquí lo que no se usa (`market-*`, artifacts, skills de claude.ai). Ocultas, el usuario puede lanzarlas con `/` |
 | `.claude/skills/` | 7 propias y 9 de evaluación (externas; se entra por `evals-start`) |
